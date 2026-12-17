@@ -30,7 +30,7 @@ export function buildConfigResponse(origin: string) {
     },
     communication: null,
     settings: {
-      disableUserRegistration: false,
+      disableUserRegistration: true,
       suppressOnboardingInterstitials: false,
     },
     _icon_service_url: buildIconServiceTemplate(origin),
