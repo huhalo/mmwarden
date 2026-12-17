@@ -68,10 +68,11 @@ function buildCorsHeaders(request: Request, env: Env): Record<string, string> {
     .filter(Boolean);
   const allowHeaders = Array.from(new Set([...DEFAULT_CORS_HEADERS, ...requestedHeaders]));
 
+  const wildcard = isWildcardCorsPath(new URL(request.url).pathname);
   const headers: Record<string, string> = {
-    'Access-Control-Allow-Methods': CORS_METHODS,
+    'Access-Control-Allow-Methods': wildcard ? 'GET, OPTIONS' : CORS_METHODS,
     'Access-Control-Allow-Headers': allowHeaders.join(', '),
-    'Access-Control-Expose-Headers': '*',
+    'Access-Control-Expose-Headers': wildcard ? 'Content-Type' : '*',
     'Access-Control-Max-Age': String(LIMITS.cors.preflightMaxAgeSeconds),
   };
 
@@ -120,7 +121,7 @@ export function applyCors(
     headers.set('X-Frame-Options', 'DENY');
   }
   if (!isWebAuthnFrameConnector && !headers.has('Content-Security-Policy')) {
-    headers.set('Content-Security-Policy', "frame-ancestors 'none'; img-src 'self' data:");
+    headers.set('Content-Security-Policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; img-src 'self' data:");
   }
   return new Response(response.body, {
     status: response.status,
