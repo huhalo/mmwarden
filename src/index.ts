@@ -48,8 +48,19 @@ async function maybeServeAsset(request: Request, env: Env): Promise<Response | n
   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
   const url = new URL(request.url);
   if (isBackendRequestPath(url.pathname)) return null;
+  if (url.pathname === '/sitemap.xml') return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain' } });
 
   const response = await env.ASSETS.fetch(request);
+  const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.map': 'application/json' };
+  const ext = url.pathname.includes('.') ? url.pathname.slice(url.pathname.lastIndexOf('.')).toLowerCase() : '.html';
+  const ct = types[ext];
+  if (ct) {
+    const headers = new Headers(response.headers);
+    headers.set('Content-Type', ct);
+    if (ext === '.html' || url.pathname === '/sw.js') headers.set('Cache-Control', 'no-store');
+    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-get=(self), clipboard-write=(self)');
+    return addSearchIndexHeaders(request, new Response(response.body, { status: response.status, statusText: response.statusText, headers }));
+  }
   return addSearchIndexHeaders(request, response);
 }
 
